@@ -1,0 +1,9 @@
+# Generated from etl_job_config row '{{JOB_NAME}}'.
+nameNode={{NAME_NODE}}
+jobTracker={{JOB_TRACKER}}
+queueName={{QUEUE}}
+appPath=${nameNode}{{APP_PATH}}
+oozie.coord.application.path=${appPath}
+oozie.use.system.libpath=true
+startTime={{START_TIME}}
+endTime=2099-12-31T00:00Z

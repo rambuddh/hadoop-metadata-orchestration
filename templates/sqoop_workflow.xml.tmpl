@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generated from etl_job_config row '{{JOB_NAME}}'. Do not edit: change the config row and regenerate. -->
+<workflow-app name="wf_{{JOB_NAME}}" xmlns="uri:oozie:workflow:0.5">
+    <global>
+        <job-tracker>${jobTracker}</job-tracker>
+        <name-node>${nameNode}</name-node>
+        <configuration>
+            <property><name>mapred.job.queue.name</name><value>${queueName}</value></property>
+        </configuration>
+    </global>
+
+    <start to="{{START_NODE}}"/>
+{{WATERMARK_GET}}
+    <action name="sqoop-import" retry-max="2" retry-interval="5">
+        <sqoop xmlns="uri:oozie:sqoop-action:0.4">
+            <prepare>
+                <delete path="${nameNode}{{PREPARE_DELETE}}"/>
+            </prepare>
+{{SQOOP_ARGS}}
+        </sqoop>
+        <ok to="{{AFTER_IMPORT}}"/>
+        <error to="notify-failure"/>
+    </action>
+{{WATERMARK_SET}}
+    <action name="notify-failure">
+        <email xmlns="uri:oozie:email-action:0.2">
+            <to>{{OWNER_EMAIL}}</to>
+            <subject>[etl] {{JOB_NAME}} failed: ${wf:id()}</subject>
+            <body>Node ${wf:lastErrorNode()} failed: ${wf:errorMessage(wf:lastErrorNode())}</body>
+        </email>
+        <ok to="fail"/>
+        <error to="fail"/>
+    </action>
+
+    <kill name="fail">
+        <message>{{JOB_NAME}} failed at [${wf:lastErrorNode()}]</message>
+    </kill>
+    <end name="end"/>
+</workflow-app>

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Test stub: log the call, answer the watermark lookup.
+echo "$*" >>"${STUB_LOG:-/dev/null}"
+case "$*" in
+  *"SELECT conn_alias"*) echo "sales_mysql|sales.orders|order_id|APPEND|100" ;;
+esac

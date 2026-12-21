@@ -1,0 +1,15 @@
+
+    <!-- Read the stored watermark and the source's current high-water mark, so the
+         import covers exactly (last_value, next_value]: bounded and safe to re-run. -->
+    <action name="get-watermark">
+        <shell xmlns="uri:oozie:shell-action:0.3">
+            <exec>get_watermark.sh</exec>
+            <argument>{{JOB_NAME}}</argument>
+            <file>${wf:appPath()}/get_watermark.sh</file>
+            <file>${wf:appPath()}/env.conf</file>
+            <file>${wf:appPath()}/connections.conf</file>
+            <capture-output/>
+        </shell>
+        <ok to="sqoop-import"/>
+        <error to="notify-failure"/>
+    </action>

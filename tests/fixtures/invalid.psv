@@ -1,0 +1,5 @@
+job_name|job_type|enabled|conn_alias|source_table|split_by|num_mappers|incremental_mode|check_column|last_value|spool_dir|target_db|target_table|target_dir|file_format|schedule_cron|queue|owner_email
+Bad-Name|SQOOP_IMPORT|true|crm_oracle|CRM.X||4|APPEND||||raw|x|relative/path|orc|0 2 * *|etl|nobody
+unknown_conn|SQOOP_IMPORT|true|no_such_db|S.T||1|NONE||||raw|t|/data/t|parquet|0 2 * * *|etl|a@b.c
+bad_flume|FLUME_SPOOL|true||||||||spool/rel|raw|f|/data/f|||ingest|a@b.c
+good_one|SQOOP_IMPORT|true|crm_oracle|CRM.OK||1|NONE||||raw|ok|/data/ok|text|0 2 * * *|etl|a@b.c

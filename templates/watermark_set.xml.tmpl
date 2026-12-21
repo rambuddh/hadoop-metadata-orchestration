@@ -1,0 +1,13 @@
+
+    <!-- Advance the watermark only after the import succeeded. -->
+    <action name="set-watermark">
+        <shell xmlns="uri:oozie:shell-action:0.3">
+            <exec>set_watermark.sh</exec>
+            <argument>{{JOB_NAME}}</argument>
+            <argument>${wf:actionData('get-watermark')['NEXT_VALUE']}</argument>
+            <file>${wf:appPath()}/set_watermark.sh</file>
+            <file>${wf:appPath()}/env.conf</file>
+        </shell>
+        <ok to="end"/>
+        <error to="notify-failure"/>
+    </action>

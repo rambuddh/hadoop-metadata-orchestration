@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generated from etl_job_config row 'crm_customers'. Do not edit: change the config row and regenerate. -->
+<workflow-app name="wf_crm_customers" xmlns="uri:oozie:workflow:0.5">
+    <global>
+        <job-tracker>${jobTracker}</job-tracker>
+        <name-node>${nameNode}</name-node>
+        <configuration>
+            <property><name>mapred.job.queue.name</name><value>${queueName}</value></property>
+        </configuration>
+    </global>
+
+    <start to="get-watermark"/>
+
+    <!-- Read the stored watermark and the source's current high-water mark, so the
+         import covers exactly (last_value, next_value]: bounded and safe to re-run. -->
+    <action name="get-watermark">
+        <shell xmlns="uri:oozie:shell-action:0.3">
+            <exec>get_watermark.sh</exec>
+            <argument>crm_customers</argument>
+            <file>${wf:appPath()}/get_watermark.sh</file>
+            <file>${wf:appPath()}/env.conf</file>
+            <file>${wf:appPath()}/connections.conf</file>
+            <capture-output/>
+        </shell>
+        <ok to="sqoop-import"/>
+        <error to="notify-failure"/>
+    </action>
+    <action name="sqoop-import" retry-max="2" retry-interval="5">
+        <sqoop xmlns="uri:oozie:sqoop-action:0.4">
+            <prepare>
+                <delete path="${nameNode}/data/raw/crm/customers/batch=${batchId}"/>
+            </prepare>
+            <arg>import</arg>
+            <arg>-Dmapreduce.job.queuename=${queueName}</arg>
+            <arg>--connect</arg>
+            <arg>jdbc:oracle:thin:@//crm-db.example.internal:1521/CRMP</arg>
+            <arg>--username</arg>
+            <arg>etl_reader</arg>
+            <arg>--password-file</arg>
+            <arg>/user/etl/.pw/crm_oracle</arg>
+            <arg>--table</arg>
+            <arg>CRM.CUSTOMERS</arg>
+            <arg>--where</arg>
+            <arg>UPDATED_AT &gt; TIMESTAMP '${wf:actionData('get-watermark')['LAST_VALUE']}' AND UPDATED_AT &lt;= TIMESTAMP '${wf:actionData('get-watermark')['NEXT_VALUE']}'</arg>
+            <arg>--target-dir</arg>
+            <arg>/data/raw/crm/customers/batch=${batchId}</arg>
+            <arg>--num-mappers</arg>
+            <arg>4</arg>
+            <arg>--split-by</arg>
+            <arg>CUSTOMER_ID</arg>
+            <arg>--as-parquetfile</arg>
+        </sqoop>
+        <ok to="set-watermark"/>
+        <error to="notify-failure"/>
+    </action>
+
+    <!-- Advance the watermark only after the import succeeded. -->
+    <action name="set-watermark">
+        <shell xmlns="uri:oozie:shell-action:0.3">
+            <exec>set_watermark.sh</exec>
+            <argument>crm_customers</argument>
+            <argument>${wf:actionData('get-watermark')['NEXT_VALUE']}</argument>
+            <file>${wf:appPath()}/set_watermark.sh</file>
+            <file>${wf:appPath()}/env.conf</file>
+        </shell>
+        <ok to="end"/>
+        <error to="notify-failure"/>
+    </action>
+    <action name="notify-failure">
+        <email xmlns="uri:oozie:email-action:0.2">
+            <to>data-eng@example.com</to>
+            <subject>[etl] crm_customers failed: ${wf:id()}</subject>
+            <body>Node ${wf:lastErrorNode()} failed: ${wf:errorMessage(wf:lastErrorNode())}</body>
+        </email>
+        <ok to="fail"/>
+        <error to="fail"/>
+    </action>
+
+    <kill name="fail">
+        <message>crm_customers failed at [${wf:lastErrorNode()}]</message>
+    </kill>
+    <end name="end"/>
+</workflow-app>

@@ -1,0 +1,6 @@
+INSERT INTO etl_meta.etl_job_config VALUES
+('crm_customers',  'SQOOP_IMPORT', true,  'crm_oracle', 'CRM.CUSTOMERS',   'CUSTOMER_ID', 4, 'LASTMODIFIED', 'UPDATED_AT', '2026-01-01 00:00:00', NULL, 'raw_crm',  'customers',   '/data/raw/crm/customers',   'parquet', '0 2 * * *',  'etl', 'data-eng@example.com'),
+('sales_orders',   'SQOOP_IMPORT', true,  'sales_mysql', 'sales.orders',   'order_id',    8, 'APPEND',       'order_id',   '0',                   NULL, 'raw_sales', 'orders',     '/data/raw/sales/orders',    'avro',    '*/30 * * * *', 'etl', 'data-eng@example.com'),
+('ref_countries',  'SQOOP_IMPORT', true,  'crm_oracle', 'REF.COUNTRIES',   NULL,          1, 'NONE',         NULL,         NULL,                  NULL, 'raw_ref',  'countries',   '/data/raw/ref/countries',   'text',    '0 1 * * 0',  'etl', 'data-eng@example.com'),
+('web_clicklogs',  'FLUME_SPOOL',  true,  NULL,          NULL,             NULL,          NULL, NULL,        NULL,         NULL, '/var/spool/clicklogs', 'raw_web', 'clicklogs', '/data/raw/web/clicklogs', NULL, NULL, 'ingest', 'web-team@example.com'),
+('legacy_billing', 'SQOOP_IMPORT', false, 'billing_db', 'BILL.INVOICES',   'INVOICE_ID',  4, 'APPEND',       'INVOICE_ID', '0',                   NULL, 'raw_bill', 'invoices',    '/data/raw/billing/invoices','parquet', '0 3 * * *',  'etl', 'data-eng@example.com');

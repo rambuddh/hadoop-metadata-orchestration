@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generated from etl_job_config row 'ref_countries'. Do not edit: change the config row and regenerate. -->
+<workflow-app name="wf_ref_countries" xmlns="uri:oozie:workflow:0.5">
+    <global>
+        <job-tracker>${jobTracker}</job-tracker>
+        <name-node>${nameNode}</name-node>
+        <configuration>
+            <property><name>mapred.job.queue.name</name><value>${queueName}</value></property>
+        </configuration>
+    </global>
+
+    <start to="sqoop-import"/>
+
+    <action name="sqoop-import" retry-max="2" retry-interval="5">
+        <sqoop xmlns="uri:oozie:sqoop-action:0.4">
+            <prepare>
+                <delete path="${nameNode}/data/raw/ref/countries"/>
+            </prepare>
+            <arg>import</arg>
+            <arg>-Dmapreduce.job.queuename=${queueName}</arg>
+            <arg>--connect</arg>
+            <arg>jdbc:oracle:thin:@//crm-db.example.internal:1521/CRMP</arg>
+            <arg>--username</arg>
+            <arg>etl_reader</arg>
+            <arg>--password-file</arg>
+            <arg>/user/etl/.pw/crm_oracle</arg>
+            <arg>--table</arg>
+            <arg>REF.COUNTRIES</arg>
+            <arg>--target-dir</arg>
+            <arg>/data/raw/ref/countries</arg>
+            <arg>--num-mappers</arg>
+            <arg>1</arg>
+            <arg>--as-textfile</arg>
+            <arg>--fields-terminated-by</arg>
+            <arg>\001</arg>
+        </sqoop>
+        <ok to="end"/>
+        <error to="notify-failure"/>
+    </action>
+
+    <action name="notify-failure">
+        <email xmlns="uri:oozie:email-action:0.2">
+            <to>data-eng@example.com</to>
+            <subject>[etl] ref_countries failed: ${wf:id()}</subject>
+            <body>Node ${wf:lastErrorNode()} failed: ${wf:errorMessage(wf:lastErrorNode())}</body>
+        </email>
+        <ok to="fail"/>
+        <error to="fail"/>
+    </action>
+
+    <kill name="fail">
+        <message>ref_countries failed at [${wf:lastErrorNode()}]</message>
+    </kill>
+    <end name="end"/>
+</workflow-app>

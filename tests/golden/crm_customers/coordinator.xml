@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generated from etl_job_config row 'crm_customers'. -->
+<coordinator-app name="coord_crm_customers" frequency="0 2 * * *"
+                 start="${startTime}" end="${endTime}" timezone="UTC"
+                 xmlns="uri:oozie:coordinator:0.4">
+    <controls>
+        <timeout>60</timeout>
+        <concurrency>1</concurrency>   <!-- never overlap runs of the same job -->
+        <execution>FIFO</execution>
+    </controls>
+    <action>
+        <workflow>
+            <app-path>${appPath}</app-path>
+            <configuration>
+                <property>
+                    <name>batchId</name>
+                    <value>${coord:formatTime(coord:nominalTime(), 'yyyyMMddHHmm')}</value>
+                </property>
+            </configuration>
+        </workflow>
+    </action>
+</coordinator-app>

@@ -1,0 +1,11 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ShellCheck
+        run: shellcheck -x -e SC1091 bin/*.sh lib/*.sh tests/run_tests.sh
+      - name: Tests
+        run: bash tests/run_tests.sh

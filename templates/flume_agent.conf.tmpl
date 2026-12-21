@@ -1,0 +1,25 @@
+# Generated from etl_job_config row '{{JOB_NAME}}'.
+# Spooling-directory source -> durable file channel -> HDFS, rolled hourly or at 128 MB.
+{{AGENT}}.sources  = spool
+{{AGENT}}.channels = fc
+{{AGENT}}.sinks    = hdfs
+
+{{AGENT}}.sources.spool.type          = spooldir
+{{AGENT}}.sources.spool.spoolDir      = {{SPOOL_DIR}}
+{{AGENT}}.sources.spool.deletePolicy  = never
+{{AGENT}}.sources.spool.fileHeader    = true
+{{AGENT}}.sources.spool.channels      = fc
+
+{{AGENT}}.channels.fc.type            = file
+{{AGENT}}.channels.fc.checkpointDir   = /var/lib/flume/{{JOB_NAME}}/checkpoint
+{{AGENT}}.channels.fc.dataDirs        = /var/lib/flume/{{JOB_NAME}}/data
+
+{{AGENT}}.sinks.hdfs.type                   = hdfs
+{{AGENT}}.sinks.hdfs.channel                = fc
+{{AGENT}}.sinks.hdfs.hdfs.path              = {{NAME_NODE}}{{TARGET_DIR}}/dt=%Y-%m-%d/hr=%H
+{{AGENT}}.sinks.hdfs.hdfs.useLocalTimeStamp = true
+{{AGENT}}.sinks.hdfs.hdfs.fileType          = DataStream
+{{AGENT}}.sinks.hdfs.hdfs.filePrefix        = {{JOB_NAME}}
+{{AGENT}}.sinks.hdfs.hdfs.rollInterval      = 3600
+{{AGENT}}.sinks.hdfs.hdfs.rollSize          = 134217728
+{{AGENT}}.sinks.hdfs.hdfs.rollCount         = 0

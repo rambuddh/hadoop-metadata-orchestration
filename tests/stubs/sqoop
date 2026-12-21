@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+echo "$*" >>"${STUB_LOG:-/dev/null}"
+printf -- '------------\n| MAX(order_id) |\n------------\n| 250          |\n------------\n'

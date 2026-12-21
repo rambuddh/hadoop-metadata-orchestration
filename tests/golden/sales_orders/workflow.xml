@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generated from etl_job_config row 'sales_orders'. Do not edit: change the config row and regenerate. -->
+<workflow-app name="wf_sales_orders" xmlns="uri:oozie:workflow:0.5">
+    <global>
+        <job-tracker>${jobTracker}</job-tracker>
+        <name-node>${nameNode}</name-node>
+        <configuration>
+            <property><name>mapred.job.queue.name</name><value>${queueName}</value></property>
+        </configuration>
+    </global>
+
+    <start to="get-watermark"/>
+
+    <!-- Read the stored watermark and the source's current high-water mark, so the
+         import covers exactly (last_value, next_value]: bounded and safe to re-run. -->
+    <action name="get-watermark">
+        <shell xmlns="uri:oozie:shell-action:0.3">
+            <exec>get_watermark.sh</exec>
+            <argument>sales_orders</argument>
+            <file>${wf:appPath()}/get_watermark.sh</file>
+            <file>${wf:appPath()}/env.conf</file>
+            <file>${wf:appPath()}/connections.conf</file>
+            <capture-output/>
+        </shell>
+        <ok to="sqoop-import"/>
+        <error to="notify-failure"/>
+    </action>
+    <action name="sqoop-import" retry-max="2" retry-interval="5">
+        <sqoop xmlns="uri:oozie:sqoop-action:0.4">
+            <prepare>
+                <delete path="${nameNode}/data/raw/sales/orders/batch=${batchId}"/>
+            </prepare>
+            <arg>import</arg>
+            <arg>-Dmapreduce.job.queuename=${queueName}</arg>
+            <arg>--connect</arg>
+            <arg>jdbc:mysql://sales-db.example.internal:3306/sales</arg>
+            <arg>--username</arg>
+            <arg>etl_reader</arg>
+            <arg>--password-file</arg>
+            <arg>/user/etl/.pw/sales_mysql</arg>
+            <arg>--table</arg>
+            <arg>sales.orders</arg>
+            <arg>--where</arg>
+            <arg>order_id &gt; ${wf:actionData('get-watermark')['LAST_VALUE']} AND order_id &lt;= ${wf:actionData('get-watermark')['NEXT_VALUE']}</arg>
+            <arg>--target-dir</arg>
+            <arg>/data/raw/sales/orders/batch=${batchId}</arg>
+            <arg>--num-mappers</arg>
+            <arg>8</arg>
+            <arg>--split-by</arg>
+            <arg>order_id</arg>
+            <arg>--as-avrodatafile</arg>
+        </sqoop>
+        <ok to="set-watermark"/>
+        <error to="notify-failure"/>
+    </action>
+
+    <!-- Advance the watermark only after the import succeeded. -->
+    <action name="set-watermark">
+        <shell xmlns="uri:oozie:shell-action:0.3">
+            <exec>set_watermark.sh</exec>
+            <argument>sales_orders</argument>
+            <argument>${wf:actionData('get-watermark')['NEXT_VALUE']}</argument>
+            <file>${wf:appPath()}/set_watermark.sh</file>
+            <file>${wf:appPath()}/env.conf</file>
+        </shell>
+        <ok to="end"/>
+        <error to="notify-failure"/>
+    </action>
+    <action name="notify-failure">
+        <email xmlns="uri:oozie:email-action:0.2">
+            <to>data-eng@example.com</to>
+            <subject>[etl] sales_orders failed: ${wf:id()}</subject>
+            <body>Node ${wf:lastErrorNode()} failed: ${wf:errorMessage(wf:lastErrorNode())}</body>
+        </email>
+        <ok to="fail"/>
+        <error to="fail"/>
+    </action>
+
+    <kill name="fail">
+        <message>sales_orders failed at [${wf:lastErrorNode()}]</message>
+    </kill>
+    <end name="end"/>
+</workflow-app>
