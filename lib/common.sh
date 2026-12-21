@@ -53,6 +53,7 @@ row_to_assoc() {
     local i
     IFS='|' read -r -a vals <<<"$1|"   # trailing | keeps a final empty field
     R=()
+    # shellcheck disable=SC2034  # R is the output, read by the caller
     for i in "${!COLS[@]}"; do R[${COLS[$i]}]="${vals[$i]:-}"; done
 }
 

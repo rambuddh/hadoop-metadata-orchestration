@@ -61,7 +61,7 @@ validate() {
 arg() { printf '            <arg>%s</arg>\n' "$(xml_escape "$1")"; }
 
 sqoop_args() {
-    local mode=${R[incremental_mode]} col=${R[check_column]} target where=""
+    local mode=${R[incremental_mode]} col=${R[check_column]} where=""
     local last="\${wf:actionData('get-watermark')['LAST_VALUE']}"
     local next="\${wf:actionData('get-watermark')['NEXT_VALUE']}"
     case $mode in
@@ -144,7 +144,7 @@ for line in "${ROWS[@]}"; do
     problems=$(validate)
     if [[ -n $problems ]]; then
         invalid=$((invalid + 1))
-        printf 'INVALID %s:\n%s\n' "${R[job_name]}" "$(sed 's/^/  - /' <<<"$problems")" >&2
+        printf 'INVALID %s:\n%s\n' "${R[job_name]}" "  - ${problems//$'\n'/$'\n'  - }" >&2
         continue
     fi
     dir="$OUT/${R[job_name]}"
